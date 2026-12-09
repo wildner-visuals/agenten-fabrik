@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Die Agenten-Fabrik</title>
+<meta name="theme-color" content="#12141c">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏭</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@400;600;700&display=swap" rel="stylesheet">
+<script src="zoomsperre.js"></script>
+<style>
+:root{
+  --bg:#12141c; --surface:#1c1f2b; --raised:#242838; --line:#33384c;
+  --text:#f2efe8; --muted:#a3a7b8; --accent:#ffc247; --display:'Fredoka',system-ui,sans-serif;
+  --chef:#a78bfa; --w0:#2dd4bf; --w1:#fb7185; --w2:#60a5fa; --pr:#4ade80; --mem:#f59e0b;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 'Nunito',system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+body{min-height:100vh;background:
+  radial-gradient(1200px 600px at 20% -10%,#2a2347 0%,transparent 60%),
+  radial-gradient(900px 500px at 110% 30%,#173338 0%,transparent 60%),var(--bg)}
+button{font:inherit;color:inherit;cursor:pointer}
+.wrap{max-width:1180px;margin:0 auto;padding:calc(14px + env(safe-area-inset-top)) 16px 40px}
+header{padding:6px 110px 8px 0}
+h1{font:700 clamp(26px,4.5vw,40px)/1.1 var(--display);margin:0;letter-spacing:.01em}
+h1 span{color:var(--accent)}
+.sub{color:var(--muted);margin:6px 0 0;max-width:60ch}
+
+/* Steuerung */
+.controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:16px 0 12px}
+.chip{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:8px 14px;font-weight:700;font-size:14px;transition:.2s}
+.chip[aria-pressed=true]{background:var(--accent);color:#1b1608;border-color:var(--accent)}
+.spacer{flex:1}
+.btn{border:0;border-radius:14px;padding:10px 18px;font:600 16px var(--display);background:var(--raised);border:1px solid var(--line)}
+.btn.main{background:var(--accent);color:#1b1608;border-color:var(--accent);box-shadow:0 6px 20px rgba(255,194,71,.25)}
+.btn:active,.chip:active{transform:scale(.96)}
+.eigen{display:flex;gap:8px;width:100%;margin-top:2px}
+.eigen input{flex:1;min-width:0;border-radius:12px;border:1px solid var(--line);background:var(--surface);color:var(--text);padding:9px 12px;font:inherit;font-size:16px}
+.eigen input::placeholder{color:#6f7488}
+
+/* Bühne */
+.stagebox{position:relative;border-radius:24px;background:
+  linear-gradient(#ffffff06 1px,transparent 1px) 0 0/28px 28px,
+  linear-gradient(90deg,#ffffff06 1px,transparent 1px) 0 0/28px 28px,
+  linear-gradient(180deg,#1a1d29,#151722);border:1px solid var(--line);
+  box-shadow:inset 0 0 80px rgba(0,0,0,.45),0 20px 50px rgba(0,0,0,.35);padding:10px;overflow:hidden}
+.stage{position:relative;width:100%;margin:0 auto}
+.stage svg.belts{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.belt{stroke:#2c3144;stroke-linecap:round;fill:none}
+.beltdash{stroke:#4a5068;stroke-linecap:round;fill:none;stroke-dasharray:2 14;animation:run 1.4s linear infinite}
+.belt.on{stroke:#3b3423}
+.beltdash.on{stroke:var(--accent);animation-duration:.5s}
+.beltdash.red{stroke:#f87171}
+.memline{stroke:#f59e0b55;stroke-dasharray:3 9;fill:none;stroke-linecap:round}
+@keyframes run{to{stroke-dashoffset:-32}}
+.gear{position:absolute;opacity:.07;animation:spin 18s linear infinite;pointer-events:none}
+.running .gear{animation-duration:4s;opacity:.12}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+.node{position:absolute;transform:translate(-50%,-50%);width:calc(var(--u)*var(--ns));display:flex;flex-direction:column;align-items:center;z-index:2}
+.bot{width:100%;filter:drop-shadow(0 calc(var(--u)*6) calc(var(--u)*10) rgba(0,0,0,.45));transition:transform .3s}
+.bot svg{display:block;width:100%;height:auto;overflow:visible}
+.node.busy .bot{animation:bob .35s ease-in-out infinite alternate}
+.node.glow .bot{filter:drop-shadow(0 0 calc(var(--u)*18) var(--c))}
+@keyframes bob{from{transform:translateY(0) rotate(-2deg)}to{transform:translateY(calc(var(--u)*-5)) rotate(2deg)}}
+.eye{transform-box:fill-box;transform-origin:center;animation:blink 4.5s infinite}
+@keyframes blink{0%,94%,100%{transform:scaleY(1)}97%{transform:scaleY(.1)}}
+.ant{animation:pulse 2s infinite}
+.node.busy .ant{animation-duration:.4s}
+@keyframes pulse{50%{opacity:.35}}
+.lbl{margin-top:calc(var(--u)*4);text-align:center;font:600 calc(var(--u)*var(--fs)) /1.1 var(--display);white-space:nowrap}
+.lbl small{display:block;font:600 calc(var(--u)*var(--fs)*.72)/1.2 'Nunito',sans-serif;color:var(--muted);margin-top:2px}
+.prog{width:80%;height:calc(var(--u)*6);border-radius:9px;background:#ffffff14;margin-top:calc(var(--u)*4);overflow:hidden;opacity:0;transition:opacity .3s}
+.prog i{display:block;height:100%;width:0;background:var(--c);border-radius:9px}
+.node.busy .prog,.prog.show{opacity:1}
+.stamp{position:absolute;top:-6%;right:-8%;font-size:calc(var(--u)*30);transform:scale(0);transition:transform .35s cubic-bezier(.3,1.6,.5,1)}
+.stamp.show{transform:scale(1)}
+
+.bubble{position:absolute;z-index:6;transform:translate(-50%,calc(-100% - var(--u)*8)) scale(.6);opacity:0;transition:opacity .25s,transform .3s cubic-bezier(.3,1.5,.5,1);
+  background:#fffaf0;color:#1c1a16;border-radius:calc(var(--u)*14);padding:calc(var(--u)*7) calc(var(--u)*11);
+  font:700 calc(var(--u)*var(--fs))/1.25 'Nunito',sans-serif;max-width:calc(var(--u)*var(--bw));width:max-content;text-align:center;box-shadow:0 8px 24px rgba(0,0,0,.35);pointer-events:none}
+.bubble::after{content:"";position:absolute;left:50%;bottom:calc(var(--u)*-7);margin-left:calc(var(--u)*-7);border:calc(var(--u)*7) solid transparent;border-bottom:0;border-top-color:#fffaf0}
+.bubble.show{opacity:1;transform:translate(-50%,calc(-100% - var(--u)*8)) scale(1)}
+.bubble.bad{background:#ffe1e1}.bubble.bad::after{border-top-color:#ffe1e1}
+.bubble.good{background:#ddfbe6}.bubble.good::after{border-top-color:#ddfbe6}
+
+.pkg{position:absolute;z-index:5;transform:translate(-50%,-50%);width:calc(var(--u)*var(--ps));height:calc(var(--u)*var(--ps));pointer-events:none;transition:opacity .3s}
+.pkg .box{width:100%;height:100%;border-radius:22%;background:var(--c);box-shadow:inset 0 calc(var(--u)*-4) 0 rgba(0,0,0,.18),0 calc(var(--u)*5) calc(var(--u)*10) rgba(0,0,0,.4);position:relative}
+.pkg .box::before{content:"";position:absolute;left:42%;width:16%;top:0;bottom:0;background:rgba(255,255,255,.35)}
+.pkg .tag{position:absolute;top:105%;left:50%;transform:translateX(-50%);white-space:nowrap;font:700 calc(var(--u)*var(--fs)*.75)/1 'Nunito',sans-serif;background:#000a;padding:2px 6px;border-radius:6px}
+.pkg.spark .box{border-radius:50%;background:radial-gradient(circle,#fff 0,var(--mem) 55%,transparent 72%);box-shadow:none}
+.pkg.spark .box::before{display:none}
+.pkg.big .box{border-radius:18%}
+
+.toast{position:absolute;left:50%;top:12px;transform:translate(-50%,-140%);z-index:9;background:#f5f3ee;color:#1d1b17;border-radius:18px;padding:10px 14px;display:flex;gap:10px;align-items:center;box-shadow:0 14px 40px rgba(0,0,0,.45);transition:transform .5s cubic-bezier(.3,1.4,.5,1);width:min(92%,360px)}
+.toast.show{transform:translate(-50%,0)}
+.toast .ic{width:38px;height:38px;border-radius:10px;background:#2aa3e0;display:grid;place-items:center;font-size:20px;flex:none}
+.toast b{display:block;font:600 14px var(--display)}
+.toast span{font-size:14px}
+.conf{position:absolute;z-index:8;width:9px;height:14px;border-radius:2px;pointer-events:none;animation:conf 1.6s ease-out forwards}
+@keyframes conf{to{transform:translate(var(--dx),var(--dy)) rotate(var(--r));opacity:0}}
+
+.intro{position:absolute;inset:0;z-index:10;display:grid;place-items:center;background:rgba(14,15,22,.62);backdrop-filter:blur(3px);transition:opacity .4s}
+.intro.hide{opacity:0;pointer-events:none}
+.intro div{text-align:center;padding:20px}
+.intro p{font:600 clamp(18px,3vw,24px)/1.3 var(--display);margin:0 0 16px}
+.intro .btn{font-size:20px;padding:14px 30px}
+
+/* Erzähler */
+.caption{margin-top:14px;background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:16px 18px;display:flex;gap:14px;align-items:flex-start;min-height:112px}
+.caption .num{flex:none;width:46px;height:46px;border-radius:14px;background:var(--accent);color:#1b1608;display:grid;place-items:center;font:700 20px var(--display)}
+.caption h2{margin:0;font:600 clamp(19px,2.6vw,24px)/1.2 var(--display)}
+.caption p{margin:4px 0 0;color:#d6d3cc;font-size:clamp(15px,2vw,17px)}
+.caption .of{color:var(--muted);font-size:13px;font-weight:700;letter-spacing:.04em;text-transform:uppercase}
+.dots{display:flex;gap:6px;margin-top:10px}
+.dots i{width:22px;height:5px;border-radius:5px;background:var(--line);transition:.3s}
+.dots i.on{background:var(--accent)}
+
+/* Rollen */
+h3{font:600 22px var(--display);margin:34px 0 12px}
+.roles{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px}
+.role{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:14px;display:flex;gap:12px;align-items:flex-start}
+.role .mini{width:54px;flex:none}
+.role b{font:600 17px var(--display);display:block}
+.role p{margin:2px 0 0;color:#cfccc5;font-size:15px}
+.vergleich{margin-top:14px;background:linear-gradient(135deg,#2a2347,#1c1f2b);border:1px solid var(--line);border-radius:18px;padding:16px 18px;color:#e5e1d8}
+.vergleich b{color:var(--accent)}
+footer{color:#6f7488;font-size:13px;margin-top:30px;text-align:center}
+@media (max-width:640px){
+  header{padding-right:96px}
+  .stagebox{border-radius:18px;padding:4px}
+  .controls .spacer{display:none}
+  .caption{padding:14px}
+  .caption .num{width:38px;height:38px;font-size:17px}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Die <span>Agenten</span>-Fabrik</h1>
+    <p class="sub">So arbeiten KI-Agenten zusammen: Ein Chef plant, Helfer arbeiten gleichzeitig, ein Prüfer kontrolliert. Wie in einer kleinen Fabrik.</p>
+  </header>
+
+  <div class="controls" id="controls">
+    <button class="chip" data-sz="app" aria-pressed="true">📱 App bauen</button>
+    <button class="chip" data-sz="schule" aria-pressed="false">📚 Hausaufgabe</button>
+    <button class="chip" data-sz="video" aria-pressed="false">🎬 Video schneiden</button>
+    <span class="spacer"></span>
+    <button class="btn" id="tempo">Tempo 1×</button>
+    <button class="btn" id="pause" disabled>⏸ Pause</button>
+    <button class="btn main" id="start">▶ Start</button>
+    <form class="eigen" id="eigen">
+      <input id="eigenText" maxlength="60" placeholder="Oder eigene Aufgabe eintippen, z. B. „Plane unseren Urlaub“">
+      <button class="btn" type="submit">Los</button>
+    </form>
+  </div>
+
+  <div class="stagebox" id="stagebox">
+    <div class="stage" id="stage">
+      <svg class="belts" id="belts"></svg>
+    </div>
+    <div class="toast" id="toast"><div class="ic">✈️</div><div><b>Telegram · Claude</b><span id="toastText"></span></div></div>
+    <div class="intro" id="intro"><div><p>Wie arbeiten KI-Agenten?<br>Schau der Fabrik einfach zu.</p><button class="btn main" id="introStart">▶ Zeig's mir</button></div></div>
+  </div>
+
+  <div class="caption" id="caption">
+    <div class="num" id="capNum">👋</div>
+    <div>
+      <div class="of" id="capOf">Bereit</div>
+      <h2 id="capTitle">Wähle ein Beispiel und drück auf Start</h2>
+      <p id="capText">Jeder Roboter steht für einen KI-Agenten. Die Kisten sind Aufgaben, die über die Förderbänder wandern.</p>
+      <div class="dots" id="dots"></div>
+    </div>
+  </div>
+
+  <h3>Wer macht was?</h3>
+  <div class="roles" id="roles"></div>
+  <div class="vergleich">
+    <b>Kurz gesagt:</b> Ein einzelner KI-Agent ist wie ein fleißiger Mitarbeiter. Mehrere Agenten zusammen sind wie ein Team:
+    einer plant, mehrere arbeiten <b>gleichzeitig</b>, einer kontrolliert. Darum geht große Arbeit schneller und mit weniger Fehlern.
+    Und weil es ein <b>Gedächtnis</b> gibt, muss man nicht jedes Mal alles neu erklären.
+  </div>
+  <footer>Agenten-Fabrik · Wildner Visuals</footer>
+</div>
+
+<script src="hilfe.js" data-app="Agenten-Fabrik" data-accent="#ffc247" defer></script>
+<script>
+(() => {
+'use strict';
+const $ = s => document.querySelector(s);
+const stage = $('#stage'), belts = $('#belts'), box = $('#stagebox');
+
+/* ---------- Figuren ---------- */
+function robot(c, extra = '') {
+  return `<svg viewBox="0 0 100 112">
+    <line x1="50" y1="6" x2="50" y2="22" stroke="#9aa3b8" stroke-width="3"/>
+    <circle class="ant" cx="50" cy="7" r="5.5" fill="${c}"/>
+    <rect x="16" y="19" width="68" height="48" rx="17" fill="#eef1f6"/>
+    <rect x="16" y="54" width="68" height="13" rx="6" fill="#d5dae4"/>
+    <rect x="25" y="29" width="50" height="27" rx="11" fill="#1b2130"/>
+    <ellipse class="eye" cx="40" cy="42.5" rx="5" ry="6" fill="${c}"/>
+    <ellipse class="eye" cx="60" cy="42.5" rx="5" ry="6" fill="${c}"/>
+    <rect x="10" y="36" width="7" height="16" rx="3.5" fill="#c4cad6"/>
+    <rect x="83" y="36" width="7" height="16" rx="3.5" fill="#c4cad6"/>
+    <rect x="23" y="71" width="54" height="36" rx="13" fill="${c}"/>
+    <rect x="23" y="96" width="54" height="11" rx="6" fill="#0002"/>
+    <circle cx="50" cy="86" r="7" fill="#fff" opacity=".55"/>
+    <rect x="12" y="75" width="9" height="22" rx="4.5" fill="${c}" opacity=".85"/>
+    <rect x="79" y="75" width="9" height="22" rx="4.5" fill="${c}" opacity=".85"/>
+    ${extra}</svg>`;
+}
+const HELM = `<path d="M18 30 Q18 6 50 6 Q82 6 82 30 Z" fill="#ffc247"/><rect x="12" y="27" width="76" height="7" rx="3.5" fill="#f0a915"/><rect x="46" y="6" width="8" height="22" rx="3" fill="#f0a915"/>`;
+const LUPE = `<circle cx="88" cy="70" r="11" fill="#bff3d0" fill-opacity=".35" stroke="#e8edf5" stroke-width="4"/><line x1="80" y1="79" x2="70" y2="92" stroke="#e8edf5" stroke-width="5" stroke-linecap="round"/>`;
+const MENSCH = `<svg viewBox="0 0 100 112">
+  <circle cx="50" cy="34" r="22" fill="#f1c7a3"/>
+  <path d="M27 32 Q28 9 50 10 Q74 10 73 32 Q66 20 50 21 Q36 21 27 32Z" fill="#3b2a20"/>
+  <circle class="eye" cx="42" cy="36" r="2.8" fill="#222"/><circle class="eye" cx="58" cy="36" r="2.8" fill="#222"/>
+  <path d="M43 45 Q50 50 57 45" stroke="#8a4b2f" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+  <path d="M16 110 Q16 66 50 64 Q84 66 84 110Z" fill="#ffc247"/>
+  <rect x="58" y="78" width="16" height="26" rx="3" fill="#1b2130" transform="rotate(-12 66 91)"/>
+  <rect x="60.5" y="81" width="11" height="19" rx="2" fill="#60a5fa" transform="rotate(-12 66 91)"/></svg>`;
+const SCHRANK = `<svg viewBox="0 0 100 112">
+  <rect x="12" y="8" width="76" height="98" rx="8" fill="#5b3b1d"/>
+  <rect x="17" y="13" width="66" height="88" rx="5" fill="#3a2614"/>
+  ${[0,1,2].map(r => `<rect x="17" y="${40+r*29}" width="66" height="4" fill="#5b3b1d"/>` +
+    [0,1,2,3,4,5].map(i => `<rect x="${21+i*10}" y="${18+r*29+(i%3)*2}" width="8" height="${22-(i%3)*2}" rx="1.5" fill="${['#f59e0b','#fb7185','#60a5fa','#2dd4bf','#a78bfa','#fde68a'][(i+r)%6]}"/>`).join('')).join('')}
+  <circle class="ant" cx="50" cy="8" r="5" fill="#f59e0b"/></svg>`;
+const VERSAND = `<svg viewBox="0 0 100 112">
+  <path d="M10 44 L50 26 L90 44 L50 62Z" fill="#ffd77a"/>
+  <path d="M10 44 L50 62 L50 106 L10 88Z" fill="#f0a915"/>
+  <path d="M90 44 L50 62 L50 106 L90 88Z" fill="#d48a06"/>
+  <path d="M30 35 L70 53 L70 64 L30 46Z" fill="#fff" opacity=".45"/>
+  <text x="50" y="20" text-anchor="middle" font-size="18">✨</text></svg>`;
+
+/* ---------- Aufbau: Stationen und zwei Layouts ---------- */
+const NODES = {
+  julius: { name: 'Julius', role: 'gibt den Auftrag', svg: MENSCH, c: '#ffc247' },
+  chef:   { name: 'Chef', role: 'plant & verteilt', svg: robot('#a78bfa', HELM), c: '#a78bfa' },
+  mem:    { name: 'Gedächtnis', role: 'merkt sich alles', svg: SCHRANK, c: '#f59e0b' },
+  w0:     { name: 'Helfer 1', role: 'Arbeiter', svg: robot('#2dd4bf'), c: '#2dd4bf' },
+  w1:     { name: 'Helfer 2', role: 'Arbeiter', svg: robot('#fb7185'), c: '#fb7185' },
+  w2:     { name: 'Helfer 3', role: 'Arbeiter', svg: robot('#60a5fa'), c: '#60a5fa' },
+  pr:     { name: 'Prüfer', role: 'kontrolliert', svg: robot('#4ade80', LUPE), c: '#4ade80' },
+  out:    { name: 'Fertig', role: 'Ergebnis', svg: VERSAND, c: '#ffc247' },
+};
+const LAYOUTS = {
+  land: { W: 1000, H: 580, ns: 92, fs: 15, bw: 200, ps: 30, bt: 16,
+    p: { julius:[70,320], chef:[255,320], mem:[255,118], w0:[505,128], w1:[505,320], w2:[505,505], pr:[745,320], out:[925,320] } },
+  port: { W: 420, H: 900, ns: 80, fs: 14, bw: 140, ps: 28, bt: 13,
+    p: { julius:[210,95], chef:[210,290], mem:[350,290], w0:[72,520], w1:[210,520], w2:[348,520], pr:[210,710], out:[210,850] } },
+};
+const BELTS = [['julius','chef'],['chef','w0'],['chef','w1'],['chef','w2'],['w0','pr'],['w1','pr'],['w2','pr'],['pr','out']];
+let L, els = {};
+
+for (const [k, n] of Object.entries(NODES)) {
+  const d = document.createElement('div');
+  d.className = 'node'; d.style.setProperty('--c', n.c);
+  d.innerHTML = `<div class="bot">${n.svg}</div><div class="stamp"></div><div class="lbl">${n.name}<small>${n.role}</small></div>` +
+    (k[0] === 'w' || k === 'chef' ? '<div class="prog"><i></i></div>' : '');
+  stage.appendChild(d);
+  const b = document.createElement('div'); b.className = 'bubble'; stage.appendChild(b);
+  els[k] = { el: d, bubble: b, bar: d.querySelector('.prog i'), stamp: d.querySelector('.stamp') };
+}
+['⚙️','⚙️','⚙️'].forEach((g, i) => {
+  const s = document.createElement('div'); s.className = 'gear'; s.textContent = g;
+  Object.assign(s.style, [{left:'-3%',bottom:'-6%',fontSize:'130px'},{right:'-2%',top:'-6%',fontSize:'110px',animationDirection:'reverse'},{left:'40%',bottom:'-12%',fontSize:'90px'}][i]);
+  box.appendChild(s);
+});
+
+const pct = (x, y) => [x / L.W * 100 + '%', y / L.H * 100 + '%'];
+function layout() {
+  const w = box.clientWidth - 20;
+  const next = w < 640 ? LAYOUTS.port : LAYOUTS.land;
+  L = next;
+  const maxH = Math.max(380, window.innerHeight * (L === LAYOUTS.land ? .72 : 1.6));
+  const width = Math.min(w, maxH * L.W / L.H);
+  stage.style.width = width + 'px';
+  stage.style.height = width * L.H / L.W + 'px';
+  const u = width / L.W;
+  stage.style.setProperty('--u', u + 'px');
+  for (const k of ['ns','fs','bw','ps']) stage.style.setProperty('--' + k, L[k]);
+  for (const [k, e] of Object.entries(els)) {
+    const [x, y] = pct(...L.p[k]);
+    e.el.style.left = x; e.el.style.top = y;
+    e.bubble.style.left = x;
+    e.bubble.style.top = (L.p[k][1] - L.ns * 0.55) / L.H * 100 + '%';
+  }
+  belts.setAttribute('viewBox', `0 0 ${L.W} ${L.H}`);
+  const line = (a, b, cls, sw) => `<line class="${cls}" data-b="${a}-${b}" x1="${L.p[a][0]}" y1="${L.p[a][1]}" x2="${L.p[b][0]}" y2="${L.p[b][1]}" stroke-width="${sw}"/>`;
+  belts.innerHTML = `<line class="memline" x1="${L.p.chef[0]}" y1="${L.p.chef[1]}" x2="${L.p.mem[0]}" y2="${L.p.mem[1]}" stroke-width="4"/>` +
+    BELTS.map(([a, b]) => line(a, b, 'belt', L.bt)).join('') + BELTS.map(([a, b]) => line(a, b, 'beltdash', 4)).join('');
+  for (const p of pkgs) setPos(p, p._pos);
+}
+
+/* ---------- Zeit, Pause, Tempo ---------- */
+let run = 0, paused = false, speed = 1, running = false;
+const STOP = Symbol('stop');
+const frame = () => new Promise(r => requestAnimationFrame(r));
+async function tween(ms, fn) {
+  const id = run; let t = 0, last = performance.now();
+  while (t < ms) {
+    const now = await frame(); const dt = Math.min(now - last, 60); last = now;
+    if (id !== run) throw STOP;
+    if (!paused) t += dt * speed;
+    fn && fn(Math.min(1, t / ms));
+  }
+  fn && fn(1);
+}
+const wait = ms => tween(ms);
+const ease = t => t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+
+/* ---------- Kisten ---------- */
+let pkgs = [];
+function setPos(p, [x, y]) { p._pos = [x, y]; const [a, b] = pct(x, y); p.style.left = a; p.style.top = b; }
+function pkg(at, color, tag = '', cls = '') {
+  const p = document.createElement('div');
+  p.className = 'pkg ' + cls; p.style.setProperty('--c', color);
+  p.innerHTML = `<div class="box"></div>${tag ? `<div class="tag">${tag}</div>` : ''}`;
+  stage.appendChild(p); pkgs.push(p);
+  setPos(p, L.p[at]); p._at = at; return p;
+}
+function kill(p) { p.style.opacity = 0; setTimeout(() => p.remove(), 300); pkgs = pkgs.filter(x => x !== p); }
+function beltEl(a, b) { return belts.querySelector(`.beltdash[data-b="${a}-${b}"]`) || belts.querySelector(`.beltdash[data-b="${b}-${a}"]`); }
+async function move(p, to, ms = 1400, red = false) {
+  const from = p._at, b = beltEl(from, to), bb = b && belts.querySelector(`.belt[data-b="${b.dataset.b}"]`);
+  b && b.classList.add('on'); bb && bb.classList.add('on'); red && b && b.classList.add('red');
+  await tween(ms, t => {
+    const A = L.p[from], B = L.p[to], e = ease(t);
+    setPos(p, [A[0] + (B[0] - A[0]) * e, A[1] + (B[1] - A[1]) * e - Math.sin(Math.PI * t) * (p.classList.contains('spark') ? 30 : 6)]);
+  });
+  p._at = to;
+  b && b.classList.remove('on', 'red'); bb && bb.classList.remove('on');
+}
+
+/* ---------- Sprechblasen, Arbeit ---------- */
+function say(k, text, kind = '') {
+  const b = els[k].bubble; b.className = 'bubble ' + kind; b.textContent = text;
+  requestAnimationFrame(() => b.classList.add('show'));
+}
+function hush(k) { els[k].bubble.classList.remove('show'); }
+function hushAll() { Object.keys(els).forEach(hush); }
+function glow(k, on) { els[k].el.classList.toggle('glow', on); }
+function stamp(k, s) { const st = els[k].stamp; st.textContent = s; st.classList.add('show'); setTimeout(() => st.classList.remove('show'), 1400 / speed); }
+async function work(k, ms) {
+  const e = els[k]; e.el.classList.add('busy');
+  await tween(ms, t => { if (e.bar) e.bar.style.width = t * 100 + '%'; });
+  e.el.classList.remove('busy'); if (e.bar) e.bar.style.width = '0';
+}
+
+/* ---------- Erzähler ---------- */
+const TOTAL = 8;
+$('#dots').innerHTML = '<i></i>'.repeat(TOTAL);
+function cap(n, title, text) {
+  $('#capNum').textContent = n; $('#capOf').textContent = typeof n === 'number' ? `Schritt ${n} von ${TOTAL}` : '';
+  $('#capTitle').textContent = title; $('#capText').textContent = text;
+  document.querySelectorAll('#dots i').forEach((d, i) => d.classList.toggle('on', typeof n === 'number' && i < n));
+}
+function toast(text) { $('#toastText').textContent = ' ' + text; $('#toast').classList.add('show'); }
+function confetti() {
+  const [x, y] = L.p.out;
+  for (let i = 0; i < 40; i++) {
+    const c = document.createElement('div'); c.className = 'conf';
+    const [a, b] = pct(x, y); c.style.left = a; c.style.top = b;
+    c.style.background = ['#ffc247','#fb7185','#2dd4bf','#60a5fa','#a78bfa','#4ade80'][i % 6];
+    const ang = Math.random() * Math.PI * 2, r = 60 + Math.random() * 120;
+    c.style.setProperty('--dx', Math.cos(ang) * r + 'px'); c.style.setProperty('--dy', Math.sin(ang) * r - 60 + 'px');
+    c.style.setProperty('--r', Math.random() * 720 + 'deg');
+    stage.appendChild(c); setTimeout(() => c.remove(), 1700);
+  }
+}
+
+/* ---------- Beispiele ---------- */
+const SZ = {
+  app: { auftrag: 'Bau mir eine Kochbuch-App!', merk: 'Julius mag kein Zoomen in Apps', plan: 'Ich teile das in 3 Aufgaben',
+    teile: [
+      { tag: 'Rezepte speichern', say: '💻 Ich programmiere den Rezept-Speicher', ms: 3200 },
+      { tag: 'Aussehen', say: '🎨 Ich gestalte Farben, Schrift und Knöpfe', ms: 2400 },
+      { tag: 'Online stellen', say: '🌐 Ich bereite die Webseite vor', ms: 2800 } ],
+    fehler: 1, fehlerText: '❌ Knopf ist auf dem Handy zu klein', fix: '🔧 Okay, ich mache ihn größer',
+    ergebnis: 'Kochbuch-App ist online: wildner-visuals.github.io/kochbuch-app', lernt: 'Neu gemerkt: Knöpfe immer groß genug' },
+  schule: { auftrag: 'Hilf mir bei der Hausaufgabe!', merk: 'Folien der Lehrerin haben Vorrang', plan: 'Ich teile das in 3 Aufgaben',
+    teile: [
+      { tag: 'Aufgabe lesen', say: '📄 Ich lese die Aufgabe in der Schul-Cloud', ms: 2200 },
+      { tag: 'Folien suchen', say: '🔎 Ich suche die passenden Stellen in den Folien', ms: 3000 },
+      { tag: 'Text schreiben', say: '✍️ Ich schreibe einen Entwurf', ms: 3400 } ],
+    fehler: 2, fehlerText: '❌ Hier fehlt die Quelle', fix: '🔧 Quelle ist ergänzt',
+    ergebnis: 'Entwurf ist fertig – du kannst ihn durchlesen und abgeben', lernt: 'Neu gemerkt: Abgabe bis Freitag' },
+  video: { auftrag: 'Schneide ein Reel aus meinen Clips!', merk: 'Julius hat einen eigenen Farblook', plan: 'Ich teile das in 3 Aufgaben',
+    teile: [
+      { tag: 'Clips sichten', say: '🎞️ Ich schaue alle Clips durch und suche die besten', ms: 2800 },
+      { tag: 'Schnitt & Musik', say: '✂️ Ich schneide im Takt der Musik', ms: 3400 },
+      { tag: 'Titel & Hashtags', say: '#️⃣ Ich schreibe Titel und Hashtags', ms: 2000 } ],
+    fehler: 1, fehlerText: '❌ Musik ist zu laut', fix: '🔧 Musik ist leiser gemacht',
+    ergebnis: 'Reel ist fertig zum Hochladen 🎬', lernt: 'Neu gemerkt: Musik eher leise' },
+};
+function eigenSz(text) {
+  return { auftrag: text, merk: 'Was weiß ich schon über Julius?', plan: 'Ich teile das in 3 Aufgaben',
+    teile: [
+      { tag: 'Recherche', say: '🔎 Ich suche alle Infos zusammen', ms: 2800 },
+      { tag: 'Ausarbeiten', say: '🛠️ Ich arbeite den Hauptteil aus', ms: 3400 },
+      { tag: 'Zusammenfassen', say: '📝 Ich fasse alles kurz und klar zusammen', ms: 2200 } ],
+    fehler: 1, fehlerText: '❌ Da ist noch ein Fehler drin', fix: '🔧 Ist korrigiert',
+    ergebnis: `Fertig: „${text}“`, lernt: 'Neu gemerkt für das nächste Mal' };
+}
+const WCOL = ['#2dd4bf', '#fb7185', '#60a5fa'];
+
+/* ---------- Ablauf ---------- */
+async function play(sz) {
+  cap(1, 'Julius gibt einen Auftrag', `Alles beginnt mit einer Nachricht an den Chef-Agenten, zum Beispiel: „${sz.auftrag}“`);
+  say('julius', sz.auftrag); glow('julius', true);
+  await wait(1800);
+  const p = pkg('julius', '#ffc247', '', 'big');
+  await move(p, 'chef', 1500); hush('julius'); glow('julius', false);
+  stamp('chef', '📥');
+
+  cap(2, 'Der Chef schaut ins Gedächtnis', 'Bevor jemand loslegt, liest der Chef nach, was er schon über Julius weiß. So muss man nicht jedes Mal alles neu erklären.');
+  say('chef', '🤔 Was weiß ich schon?');
+  const s = pkg('chef', '#f59e0b', '', 'spark');
+  await move(s, 'mem', 1000); glow('mem', true); await wait(700);
+  await move(s, 'chef', 1000); kill(s); glow('mem', false);
+  say('chef', '💡 ' + sz.merk, 'good'); await wait(2400);
+
+  cap(3, 'Der Chef macht einen Plan', 'Er zerlegt die große Aufgabe in kleine Teile. Jedes Teil bekommt ein eigener Helfer.');
+  say('chef', '📋 ' + sz.plan);
+  await work('chef', 2000);
+  kill(p);
+  const parts = sz.teile.map((t, i) => pkg('chef', WCOL[i], t.tag));
+  hush('chef');
+
+  cap(4, 'Die Helfer arbeiten gleichzeitig', 'Jeder Helfer ist ein eigener KI-Agent mit eigenen Werkzeugen (Internet, Dateien, Programmieren). Weil alle parallel arbeiten, geht es viel schneller.');
+  let arrived = 0;
+  await Promise.all(parts.map(async (pp, i) => {
+    const w = 'w' + i;
+    await wait(i * 250);
+    await move(pp, w, 1300);
+    pp.style.opacity = 0;
+    say(w, sz.teile[i].say);
+    await work(w, sz.teile[i].ms);
+    hush(w); stamp(w, '✅'); pp.style.opacity = 1;
+    await move(pp, 'pr', 1300);
+    if (++arrived === 1) cap(5, 'Fertige Teile gehen zum Prüfer', 'Kein Teil geht einfach so raus. Ein eigener Prüf-Agent schaut sich jedes Ergebnis genau an.');
+  }));
+
+  cap(5, 'Der Prüfer kontrolliert alles', 'Er schaut nach Fehlern – so wie eine Qualitätskontrolle am Fließband.');
+  say('pr', '🔍 Ich prüfe alle Teile…');
+  await work('pr', 2200);
+
+  const bad = parts[sz.fehler], bw = 'w' + sz.fehler;
+  cap(6, 'Fehler gefunden – zurück zum Helfer', 'Der Prüfer hat etwas entdeckt. Das Teil geht zurück, wird verbessert und noch einmal geprüft.');
+  say('pr', sz.fehlerText, 'bad'); stamp('pr', '⚠️');
+  await wait(1600);
+  await move(bad, bw, 1200, true);
+  bad.style.opacity = 0; say(bw, sz.fix);
+  await work(bw, 1800); hush(bw); bad.style.opacity = 1;
+  await move(bad, 'pr', 1200);
+  say('pr', '✅ Jetzt passt alles!', 'good'); stamp('pr', '👍');
+  await wait(1700); hush('pr');
+
+  cap(7, 'Alles wird zusammengesetzt und ausgeliefert', 'Die geprüften Teile werden zu einem fertigen Ergebnis. Julius bekommt eine kurze Nachricht aufs Handy.');
+  parts.forEach(kill);
+  const fin = pkg('pr', '#ffc247', '🎁 Ergebnis', 'big');
+  await move(fin, 'out', 1500); kill(fin);
+  glow('out', true); confetti(); stamp('out', '🎉');
+  toast(sz.ergebnis);
+  await wait(3200);
+  $('#toast').classList.remove('show'); glow('out', false);
+
+  cap(8, 'Der Chef merkt sich, was er gelernt hat', 'Neues kommt ins Gedächtnis. Beim nächsten Auftrag weiß das ganze Team es schon.');
+  say('chef', '📝 ' + sz.lernt);
+  const s2 = pkg('chef', '#f59e0b', '', 'spark');
+  await move(s2, 'mem', 1200); kill(s2); glow('mem', true); stamp('mem', '💾');
+  await wait(2200); glow('mem', false); hush('chef');
+
+  cap('✓', 'Fertig! So arbeitet die Agenten-Fabrik.', 'Wähle ein anderes Beispiel oder tippe eine eigene Aufgabe ein und schau noch einmal zu.');
+}
+
+function reset() {
+  run++; paused = false;
+  pkgs.forEach(p => p.remove()); pkgs = [];
+  hushAll();
+  Object.values(els).forEach(e => { e.el.classList.remove('busy', 'glow'); if (e.bar) e.bar.style.width = '0'; });
+  $('#toast').classList.remove('show');
+  belts.querySelectorAll('.on,.red').forEach(b => b.classList.remove('on', 'red'));
+}
+let current = 'app';
+async function start(sz) {
+  reset(); running = true; box.classList.add('running');
+  $('#intro').classList.add('hide');
+  $('#pause').disabled = false; $('#pause').textContent = '⏸ Pause';
+  $('#start').textContent = '↺ Neu starten';
+  try { await play(sz); } catch (e) { if (e !== STOP) throw e; return; }
+  running = false; box.classList.remove('running'); $('#pause').disabled = true;
+  $('#start').textContent = '▶ Nochmal';
+}
+
+/* ---------- Bedienung ---------- */
+document.querySelectorAll('.chip').forEach(c => c.onclick = () => {
+  document.querySelectorAll('.chip').forEach(x => x.setAttribute('aria-pressed', x === c));
+  current = c.dataset.sz; start(SZ[current]);
+});
+$('#start').onclick = () => start(SZ[current]);
+$('#introStart').onclick = () => start(SZ[current]);
+$('#pause').onclick = () => {
+  paused = !paused; $('#pause').textContent = paused ? '▶ Weiter' : '⏸ Pause';
+  box.classList.toggle('running', !paused);
+  stage.querySelectorAll('.node').forEach(n => n.style.animationPlayState = paused ? 'paused' : '');
+};
+const TEMPI = [1, 1.6, 0.6];
+$('#tempo').onclick = () => {
+  speed = TEMPI[(TEMPI.indexOf(speed) + 1) % TEMPI.length];
+  $('#tempo').textContent = 'Tempo ' + (speed === 1 ? '1×' : speed > 1 ? 'schnell' : 'langsam');
+};
+$('#eigen').onsubmit = e => {
+  e.preventDefault();
+  const t = $('#eigenText').value.trim(); if (!t) return;
+  document.querySelectorAll('.chip').forEach(x => x.setAttribute('aria-pressed', false));
+  $('#eigenText').blur();
+  start(eigenSz(t));
+};
+
+/* ---------- Rollen-Erklärung ---------- */
+const ROLES = [
+  ['julius', 'Du (Julius)', 'Du schreibst eine Nachricht, z. B. per Telegram. Mehr musst du nicht tun.'],
+  ['chef', 'Der Chef (Orchestrator)', 'Der klügste Agent. Er versteht den Auftrag, macht einen Plan, verteilt die Arbeit und gibt am Ende frei.'],
+  ['w0', 'Die Helfer (Sub-Agenten)', 'Mehrere KI-Agenten, die gleichzeitig an je einem Teil arbeiten. Jeder hat Werkzeuge: Internet, Dateien, Programmieren.'],
+  ['pr', 'Der Prüfer', 'Kontrolliert jedes Ergebnis. Findet er einen Fehler, geht das Teil zurück zur Verbesserung.'],
+  ['mem', 'Das Gedächtnis', 'Ein Notizschrank mit allem, was Claude über Julius und seine Projekte weiß. Wird vorher gelesen und hinterher ergänzt.'],
+  ['out', 'Das Ergebnis', 'Fertige App, Text oder Video. Dazu eine kurze Nachricht aufs Handy mit Link.'],
+];
+$('#roles').innerHTML = ROLES.map(([k, t, d]) => `<div class="role"><div class="mini">${NODES[k].svg}</div><div><b>${t}</b><p>${d}</p></div></div>`).join('');
+
+window.addEventListener('resize', layout);
+layout();
+})();
+</script>
+</body>
+</html>
