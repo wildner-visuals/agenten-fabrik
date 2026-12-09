@@ -446,7 +446,7 @@ async function play(sz) {
     say(w, sz.teile[i].say);
     await work(w, sz.teile[i].ms);
     hush(w); stamp(w, '✅'); pp.style.opacity = 1;
-    await move(pp, 'pr', 1300);
+    await move(pp, 'pr', 1300); pp.style.opacity = 0;
     if (++arrived === 1) cap(5, 'Fertige Teile gehen zum Prüfer', 'Kein Teil geht einfach so raus. Ein eigener Prüf-Agent schaut sich jedes Ergebnis genau an.');
   }));
 
@@ -458,10 +458,11 @@ async function play(sz) {
   cap(6, 'Fehler gefunden – zurück zum Helfer', 'Der Prüfer hat etwas entdeckt. Das Teil geht zurück, wird verbessert und noch einmal geprüft.');
   say('pr', sz.fehlerText, 'bad'); stamp('pr', '⚠️');
   await wait(1600);
+  bad.style.opacity = 1;
   await move(bad, bw, 1200, true);
   bad.style.opacity = 0; say(bw, sz.fix);
   await work(bw, 1800); hush(bw); bad.style.opacity = 1;
-  await move(bad, 'pr', 1200);
+  await move(bad, 'pr', 1200); bad.style.opacity = 0;
   say('pr', '✅ Jetzt passt alles!', 'good'); stamp('pr', '👍');
   await wait(1700); hush('pr');
 
