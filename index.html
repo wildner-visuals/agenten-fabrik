@@ -134,6 +134,12 @@ footer{color:#6f7488;font-size:13px;margin-top:30px;text-align:center}
   .controls .spacer{display:none}
   .caption{padding:14px}
   .caption .num{width:38px;height:38px;font-size:17px}
+  .caption{position:sticky;bottom:calc(8px + env(safe-area-inset-bottom));z-index:20;min-height:0;box-shadow:0 -10px 30px rgba(0,0,0,.5);margin-top:10px}
+  .caption p{font-size:14px;line-height:1.4}
+  .chip{padding:6px 11px;font-size:13px}
+  .btn{padding:8px 13px;font-size:15px}
+  .controls{margin:12px 0 10px;gap:6px}
+  .sub{font-size:14px}
 }
 </style>
 </head>
@@ -249,8 +255,8 @@ const NODES = {
 const LAYOUTS = {
   land: { W: 1000, H: 580, ns: 92, fs: 15, bw: 200, ps: 30, bt: 16,
     p: { julius:[70,320], chef:[255,320], mem:[255,118], w0:[505,128], w1:[505,320], w2:[505,505], pr:[745,320], out:[925,320] } },
-  port: { W: 420, H: 900, ns: 80, fs: 14, bw: 140, ps: 28, bt: 13,
-    p: { julius:[210,95], chef:[210,290], mem:[350,290], w0:[72,520], w1:[210,520], w2:[348,520], pr:[210,710], out:[210,850] } },
+  port: { W: 420, H: 800, ns: 74, fs: 14, bw: 140, ps: 26, bt: 12,
+    p: { julius:[210,118], chef:[210,280], mem:[352,280], w0:[72,465], w1:[210,465], w2:[348,465], pr:[210,630], out:[210,745] } },
 };
 const BELTS = [['julius','chef'],['chef','w0'],['chef','w1'],['chef','w2'],['w0','pr'],['w1','pr'],['w2','pr'],['pr','out']];
 let L, els = {};
@@ -275,7 +281,7 @@ function layout() {
   const w = box.clientWidth - 20;
   const next = w < 640 ? LAYOUTS.port : LAYOUTS.land;
   L = next;
-  const maxH = Math.max(380, window.innerHeight * (L === LAYOUTS.land ? .72 : 1.6));
+  const maxH = Math.max(380, window.innerHeight * (L === LAYOUTS.land ? .72 : .74));
   const width = Math.min(w, maxH * L.W / L.H);
   stage.style.width = width + 'px';
   stage.style.height = width * L.H / L.W + 'px';
