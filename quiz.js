@@ -43,7 +43,7 @@ const mischen = l => { const a = [...l]; for (let i = a.length - 1; i > 0; i--) 
 const neu = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
 
 window.Quiz = { start(ziel, figur) {
-  let runde = [], nr = 0, stand = [], zuletzt = [];
+  let runde = [], nr = 0, stand = [], zuletzt = [], wiederholung = false;
   const kopf = (titel, text) => {
     const k = neu('div', 'qkopf'), bild = neu('div', 'mini'), t = neu('div');
     bild.innerHTML = figur; t.append(neu('div', 'of', titel), neu('h4', '', text)); k.append(bild, t); return k;
@@ -56,14 +56,23 @@ window.Quiz = { start(ziel, figur) {
   };
   const knopf = (text, tun, haupt = true) => { const b = neu('button', 'btn' + (haupt ? ' main' : ''), text); b.type = 'button'; b.onclick = tun; return b; };
 
+  // Bester Stand bleibt im Browser gespeichert (nur auf diesem Gerät)
+  const BEST_KEY = 'agenten.quiz.best';
+  const bester = () => { try { return JSON.parse(localStorage.getItem(BEST_KEY) || 'null'); } catch (e) { return null; } };
+  function merke(n, alle) {
+    const b = bester();
+    if (!b || n / alle > b.n / b.alle) { try { localStorage.setItem(BEST_KEY, JSON.stringify({ n, alle })); } catch (e) { /* kein Speicher, nicht schlimm */ } }
+  }
   function anfang() {
+    const b = bester();
     ziel.replaceChildren(kopf('Endkontrolle', 'Hast du die Fabrik verstanden?'),
-      neu('p', '', `${JE_RUNDE} kurze Fragen, nach jeder Antwort kommt sofort die Erklärung.`), knopf('Quiz starten', los));
+      neu('p', '', `${JE_RUNDE} kurze Fragen, nach jeder Antwort kommt sofort die Erklärung.`),
+      ...(b ? [neu('p', '', `Dein bester Stand: ${b.n} von ${b.alle} richtig.`)] : []), knopf('Quiz starten', los));
   }
   function los() {
     // Erst Fragen nehmen, die in der letzten Runde nicht dran waren, damit „nochmal“ nicht gleich ist
     const frisch = mischen(FRAGEN.filter(q => !zuletzt.includes(q))), alt = mischen(zuletzt);
-    runde = mischen([...frisch, ...alt].slice(0, JE_RUNDE)); zuletzt = runde; nr = 0; stand = []; frage();
+    runde = mischen([...frisch, ...alt].slice(0, JE_RUNDE)); zuletzt = runde; nr = 0; stand = []; wiederholung = false; frage();
   }
   function frage() {
     const q = runde[nr], liste = neu('div', 'qantworten'), echo = neu('div', 'qecho'); echo.setAttribute('role', 'status');
@@ -93,6 +102,7 @@ window.Quiz = { start(ziel, figur) {
     const satz = n === alle ? 'Alles geprüft, alles richtig. Du könntest hier Chef sein.'
       : n >= alle / 2 ? 'Gut aufgepasst! Ein paar Teile gehen noch einmal zurück.'
       : 'Schau der Fabrik noch einmal zu, dann klappt es besser.';
+    if (!wiederholung) merke(n, alle);
     const h = kopf('Ergebnis', `${n} von ${alle} richtig`), teile = [band(), h, neu('p', '', satz)];
     const falsch = runde.filter((_, i) => !stand[i]);
     if (falsch.length) {
@@ -100,7 +110,9 @@ window.Quiz = { start(ziel, figur) {
       falsch.forEach(q => { const li = neu('li'); li.append(neu('span', '', q.f), neu('b', '', q.a[0])); l.append(li); });
       teile.push(neu('div', 'of', 'Zum Nachlesen'), l);
     }
-    ziel.replaceChildren(...teile, knopf('Nochmal spielen', los)); sichtbar(h.querySelector('h4'));
+    // Nur die falsch beantworteten Fragen noch einmal, wenn es welche gab
+    const nurFalsche = falsch.length ? [knopf('Nur die falschen wiederholen', () => { runde = [...falsch]; nr = 0; stand = []; wiederholung = true; frage(); })] : [];
+    ziel.replaceChildren(...teile, ...nurFalsche, knopf('Nochmal spielen', los)); sichtbar(h.querySelector('h4'));
   }
   anfang();
   return { los };
